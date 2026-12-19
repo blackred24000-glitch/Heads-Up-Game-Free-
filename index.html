@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17123b">
+<meta name="description" content="A free party guessing game for friends and family.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Heads Up! Party Game</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#17123b,#29205b);color:#fff;font-family:system-ui,sans-serif;min-height:100vh}
+main{max-width:650px;margin:auto;padding:20px;min-height:100vh}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.eyebrow{font-size:12px;letter-spacing:2px;color:#f9ce48;font-weight:900}.title{font-size:25px;font-weight:950}.pill{border:1px solid #ffffff35;border-radius:30px;padding:8px 12px;font-size:12px}
+.panel{background:#ffffff12;border:1px solid #ffffff20;border-radius:18px;padding:17px;margin:16px 0}
+button{border:0;border-radius:14px;padding:14px 16px;font-weight:850;font-size:15px;cursor:pointer}.primary{background:#f9ce48;color:#241b43}.secondary{background:#ffffff20;color:white}.full{width:100%;margin:6px 0}.muted{color:#c8c1e9}.center{text-align:center}.hero{font-size:65px;margin:24px 0 5px}.word{font-size:clamp(38px,10vw,65px);font-weight:950;line-height:1.1;overflow-wrap:anywhere}.hidden{display:none!important}.progress{height:9px;background:#ffffff25;border-radius:9px;overflow:hidden;margin:12px 0}.progress div{height:100%;width:100%;background:#f9ce48}.stats{display:flex;justify-content:space-around;text-align:center;margin:14px 0}.stats strong{display:block;font-size:25px}.categories{display:flex;flex-wrap:wrap;gap:7px}.cat{background:#ffffff16;color:#fff;border:1px solid #ffffff35;border-radius:30px;padding:8px 11px;font-size:12px}.cat.off{opacity:.4}.big{font-size:48px;font-weight:950;color:#f9ce48}
+</style>
+</head>
+<body><main>
+<header class="top"><div><div class="eyebrow">THE PARTY GAME</div><div class="title">HEADS UP! 🎉</div></div><div class="pill">60 SECONDS</div></header>
+<section id="home">
+<div class="center"><div class="hero">🤪</div><h1>Ready to play?</h1><p class="muted">Grab your friends. Let the guessing begin!</p></div>
+<div class="panel"><b>Choose your game mode</b><button class="primary full" onclick="start('classic')">🎯 Classic Heads Up</button><p class="muted">Guess the word on your forehead. Tilt down for correct, up to skip.</p><button class="secondary full" onclick="start('party')">🤣 Party Challenge Mode</button><p class="muted">Act, imitate, explain, and complete ridiculous challenges.</p></div>
+<div class="panel"><b>Categories</b><div id="categories" class="categories" style="margin-top:12px"></div></div>
+<p class="muted">🏆 Best score: <b id="best">0</b></p>
+</section>
+<section id="play" class="hidden">
+<div class="top"><button class="secondary" onclick="quit()">✕ Exit</button><span id="mode" class="pill">CLASSIC</span><b id="clock">60</b></div><div class="progress"><div id="bar"></div></div>
+<div class="panel center" style="min-height:290px;display:flex;flex-direction:column;justify-content:center;align-items:center"><div id="category" class="pill">CATEGORY</div><div id="word" class="word" style="margin:25px 0">READY?</div><p id="hint" class="muted">Get your friends to describe the word!</p></div>
+<div class="stats"><div><small class="muted">CORRECT</small><strong id="score">0</strong></div><div><small class="muted">SKIPPED</small><strong id="skips">0</strong></div><div><small class="muted">SECONDS</small><strong id="remaining">60</strong></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><button class="secondary" onclick="skip()">⬆️ SKIP</button><button class="primary" onclick="correct()">⬇️ CORRECT</button></div>
+<p class="center muted" style="font-size:12px">Tilt down for correct and up to skip. Buttons always work too.</p>
+</section>
+<section id="results" class="hidden center"><div class="hero">🏆</div><h1>ROUND OVER!</h1><div class="panel"><div class="muted">YOUR SCORE</div><div id="final" class="big">0</div><div id="finalSkips" class="muted"></div></div><p id="resultText" class="muted"></p><button class="primary full" onclick="start(lastMode)">🔄 Play again</button><button class="secondary full" onclick="home()">🏠 Main menu</button></section>
+<footer class="center muted" style="font-size:12px;margin-top:25px">Made for friends, family & fun ❤️</footer>
+</main>
+<script>
+const decks={
+Movies:['Titanic','Spider-Man','Batman','Harry Potter','Frozen','The Lion King','Jurassic Park','Shrek','Toy Story','Finding Nemo','Star Wars','Barbie','The Avengers','Jaws','Cinderella','The Matrix'],
+TV:['SpongeBob','Stranger Things','Friends','The Simpsons','Wednesday','Breaking Bad','Game of Thrones','The Office','Squid Game','Family Guy','Pokémon','The Walking Dead'],
+Celebrities:['Taylor Swift','Beyoncé','Dwayne Johnson','Drake','Rihanna','Tom Cruise','MrBeast','Zendaya','LeBron James','Ariana Grande','Eminem'],
+Sports:['Basketball','Soccer','Football','Tennis','Baseball','Golf','Swimming','Skateboarding','Boxing','Olympics','Wrestling','Volleyball'],
+Animals:['Elephant','Penguin','Giraffe','Kangaroo','Dolphin','Crocodile','Flamingo','Octopus','Gorilla','Sloth','Shark','Panda','Platypus'],
+Food:['Pizza','Tacos','Hamburger','Sushi','Ice cream','Pancakes','Watermelon','Spaghetti','French fries','Donuts','Burrito','Pickles'],
+Gaming:['Minecraft','Fortnite','Mario','Sonic','Among Us','Roblox','Pac-Man','Call of Duty','Zelda','Pokémon'],
+Music:['Guitar','Drums','Piano','Microphone','Karaoke','Rock concert','DJ','Violin','Rap battle','Saxophone'],
+History:['Pyramids','Cleopatra','Dinosaur','Moon landing','Vikings','Roman Empire','Abraham Lincoln','Ancient Egypt','Knights'],
+Everyday:['Toothbrush','Umbrella','Alarm clock','Backpack','Vacuum cleaner','Refrigerator','Sunglasses','Roller coaster','Airplane','Shopping cart']};
+const challenges=['Act like a chicken for 10 seconds 🐔','Imitate a famous celebrity','Do your best robot dance 🤖','Sing a song like an opera singer','Pretend the floor is lava','Make everyone laugh without speaking','Walk like a penguin','Do your best movie villain laugh','Imitate a baby having a tantrum','Dance with no music','Speak in a pirate voice','Pretend you are a news reporter','Do an impression of an alien','Try to sell an imaginary product','Act like you just won the lottery','Make an animal noise and let friends guess','Tell a joke without smiling','Pretend you are a sports commentator','Do your best superhero pose','Explain how to make a sandwich without using your hands'];
+let selected=new Set(Object.keys(decks)),deck=[],idx=0,score=0,skips=0,time=60,timer=null,lastMode='classic',active=false,lastTilt=0;
+const $=id=>document.getElementById(id);
+function home(){stop();$('home').classList.remove('hidden');$('play').classList.add('hidden');$('results').classList.add('hidden')}
+function stop(){clearInterval(timer);timer=null;active=false}
+function start(mode){stop();lastMode=mode;score=0;skips=0;time=60;idx=0;deck=mode==='party'?[...challenges].sort(()=>Math.random()-.5):[...Array.from(selected).flatMap(c=>decks[c])].sort(()=>Math.random()-.5);if(!deck.length)deck=Object.values(decks).flat();$('home').classList.add('hidden');$('results').classList.add('hidden');$('play').classList.remove('hidden');$('mode').textContent=mode==='classic'?'🎯 CLASSIC':'🤣 PARTY';$('hint').textContent=mode==='classic'?'Get your friends to describe the word!':'Do the challenge. Let your friends judge!';$('score').textContent=0;$('skips').textContent=0;show();active=true;update();timer=setInterval(()=>{time--;update();if(time<=0)finish()},1000)}
+function show(){if(idx>=deck.length){deck.sort(()=>Math.random()-.5);idx=0}$('word').textContent=deck[idx];$('category').textContent=lastMode==='party'?'PARTY CHALLENGE':Object.keys(decks).find(c=>decks[c].includes(deck[idx]))||'BONUS'}
+function update(){$('clock').textContent=time;$('remaining').textContent=time;$('bar').style.width=(time/60*100)+'%'}
+function correct(){if(!active)return;score++;idx++;$('score').textContent=score;show()}
+function skip(){if(!active)return;skips++;idx++;$('skips').textContent=skips;show()}
+function finish(){stop();$('play').classList.add('hidden');$('results').classList.remove('hidden');$('final').textContent=score;$('finalSkips').textContent=skips+' skipped';$('resultText').textContent=score>=15?'Amazing! You are a guessing champion! 🏅':score>=8?'Nice work! Your team has serious skills!':'Good effort! Gather your friends and try again!';let best=Number(localStorage.getItem('huBest')||0);if(score>best){best=score;localStorage.setItem('huBest',best)}$('best').textContent=best}
+function quit(){home()}
+Object.keys(decks).forEach(c=>{let b=document.createElement('button');b.className='cat';b.textContent='✓ '+c;b.onclick=()=>{if(selected.has(c)){selected.delete(c);b.classList.add('off');b.textContent=c}else{selected.add(c);b.classList.remove('off');b.textContent='✓ '+c}};$('categories').appendChild(b)});
+$('best').textContent=localStorage.getItem('huBest')||0;
+window.addEventListener('deviceorientation',e=>{if(!active||e.beta==null||Date.now()-lastTilt<900)return;if(e.beta>45){lastTilt=Date.now();correct()}else if(e.beta< -35){lastTilt=Date.now();skip()}});
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script>
+</body></html>
